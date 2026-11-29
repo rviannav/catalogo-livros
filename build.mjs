@@ -1,0 +1,83 @@
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { books } from './books.mjs';
+
+const site = new URL(process.env.CATALOG_URL || 'https://rviannav.github.io/catalogo-livros/');
+if (!['http:', 'https:'].includes(site.protocol) || site.search || site.hash) throw new Error('CATALOG_URL deve ser a URL pública do catálogo.');
+if (!site.pathname.endsWith('/')) site.pathname += '/';
+const source = (file) => new URL(file, import.meta.url);
+const out = (file) => source(`dist/${file}`);
+const absolute = (path = '') => new URL(path, site).href;
+const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const authorOf = (book) => book.author || 'Ricardo Vianna';
+const bookPath = (book) => `livros/${book.slug}/`;
+const coverPath = (book) => `assets/capas/${book.slug}.jpg`;
+const schema = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
+
+function layout({ title, description, path = '', prefix = '', image, data, body }) {
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escape(title)}</title>
+  <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${escape(absolute(path))}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${escape(title)}">
+  <meta property="og:description" content="${escape(description)}">
+  <meta property="og:url" content="${escape(absolute(path))}">
+  ${image ? `<meta property="og:image" content="${escape(absolute(image))}">` : ''}
+  <link rel="stylesheet" href="${prefix}assets/style.css">
+  <script type="application/ld+json">${schema(data)}</script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal"><a href="${prefix}#catalogo">Catálogo</a></nav></div></header>
+  <main id="conteudo">${body}</main>
+  <footer class="footer"><div class="wrap">Ricardo Vianna <span>·</span> Catálogo de livros</div></footer>
+</body>
+</html>`;
+}
+
+function cover(book, prefix = '', eager = false) {
+  return `<img src="${prefix}${coverPath(book)}" alt="${escape(`Capa de ${book.title}`)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+}
+
+const categories = [...new Set(books.map((book) => book.category))];
+const highlighted = books[0];
+const list = books.map((book) => `<li class="card" data-category="${escape(book.category)}" data-query="${escape([book.title, book.summary, authorOf(book), book.category].join(' '))}">
+    <a class="cover" href="${bookPath(book)}" tabindex="-1" aria-hidden="true">${cover(book)}</a>
+    <div class="card-text"><p class="label">${escape(book.category)}</p><h3><a href="${bookPath(book)}">${escape(book.title)}</a></h3><p class="author">${escape(authorOf(book))}</p></div>
+  </li>`).join('\n');
+
+const home = layout({
+  title: 'Catálogo de livros · Ricardo Vianna',
+  description: 'Explore o catálogo de Ricardo Vianna, conheça as obras e encontre as edições em lojas de livros digitais.',
+  data: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Catálogo de livros de Ricardo Vianna', url: absolute(), mainEntity: { '@type': 'ItemList', itemListElement: books.map((book, n) => ({ '@type': 'ListItem', position: n + 1, url: absolute(bookPath(book)), name: book.title })) } },
+  body: `<section class="hero"><div class="wrap hero-grid"><div class="intro"><p class="label">Ricardo Vianna</p><h1>Catálogo<br>de livros</h1><p>Obras sobre inteligência artificial, liderança, família e história. Explore as fichas e encontre a edição que você quer ler.</p><a class="button" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a></div><figure class="feature"><a href="${bookPath(highlighted)}">${cover(highlighted, '', true)}</a><figcaption><a href="${bookPath(highlighted)}">${escape(highlighted.title)} <span aria-hidden="true">↗</span></a></figcaption></figure></div></section>
+  <section class="wrap catalog" id="catalogo"><div class="section-heading"><h2>Explore os livros</h2></div><div class="tools" hidden><label>Buscar no catálogo<input type="search" id="busca" placeholder="Título, autor ou tema"></label><label>Tema<select id="tema"><option value="">Todos os temas</option>${categories.map((category) => `<option>${escape(category)}</option>`).join('')}</select></label></div><p id="resultado" role="status"></p><ul class="books" id="livros">${list}</ul></section>
+  <script src="assets/search.js" defer></script>`,
+});
+
+await mkdir(out(''), { recursive: true });
+await cp(source('assets'), out('assets'), { recursive: true });
+await writeFile(out('index.html'), home);
+await writeFile(out('.nojekyll'), '');
+for (const book of books) {
+  const path = bookPath(book);
+  const prefix = '../../';
+  const title = escape(book.title);
+  const links = book.links.length ? `<ul class="buy-links">${book.links.map(([label, url]) => `<li><a class="button" href="${escape(url)}">${escape(label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>` : '<p>O link de compra desta edição está em verificação.</p>';
+  const related = books.filter((other) => other.slug !== book.slug && other.category === book.category).slice(0, 3);
+  const page = layout({ title: `${book.title} · ${authorOf(book)}`, description: book.summary, path, prefix, image: coverPath(book),
+    data: { '@context': 'https://schema.org', '@type': 'Book', name: book.title, author: { '@type': 'Person', name: authorOf(book) }, description: book.summary, inLanguage: 'pt-BR', image: absolute(coverPath(book)), url: absolute(path) },
+    body: `<div class="wrap detail"><a class="back" href="../../#catalogo">← Voltar ao catálogo</a><div class="detail-grid"><div class="detail-cover">${cover(book, prefix, true)}</div><article><p class="label">${escape(book.category)}</p><h1>${title}</h1><p class="byline">${escape(authorOf(book))} <span>·</span> Português</p><h2>Sobre o livro</h2><p class="summary">${escape(book.summary)}</p><section><h2>Onde comprar</h2>${links}</section></article></div>${related.length ? `<aside class="related"><h2>Leia também</h2><ul>${related.map((other) => `<li><a href="${prefix}${bookPath(other)}">${escape(other.title)}</a></li>`).join('')}</ul></aside>` : ''}</div>`,
+  });
+  await readFile(source(coverPath(book)));
+  await mkdir(out(path), { recursive: true });
+  await writeFile(out(`${path}index.html`), page);
+}
+await writeFile(out('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${absolute('sitemap.xml')}\n`);
+await writeFile(out('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...books.map(bookPath)].map((path) => `  <url><loc>${escape(absolute(path))}</loc></url>`).join('\n')}\n</urlset>\n`);
+console.log(`${books.length} livros gerados em ${fileURLToPath(out(''))}`);
