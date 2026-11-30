@@ -4,7 +4,13 @@ const play = (id) => [`E-book · Google Play`, `https://play.google.com/store/bo
 export const books = [
   { slug: 'como-investir-em-imoveis-usando-ia', title: 'Como Investir em Imóveis Usando IA', category: 'Inteligência artificial', summary: 'Como usar inteligência artificial para analisar oportunidades, comparar informações e avaliar riscos no mercado imobiliário.', links: [['Kindle · Amazon', 'https://www.amazon.com/dp/B0H2SX5SKN?th=1']] },
   { slug: 'ia-nao-ha-caminho-de-volta', title: 'IA — Não Há Caminho de Volta', category: 'Inteligência artificial', summary: 'Um guia para famílias, educadores e profissionais sobre a inteligência artificial, as mudanças no trabalho e o uso responsável da tecnologia.', links: [kindle('B0HLYC431B'), play('swsWEgAAQBAJ')] },
-  { slug: 'anti-leis-da-lideranca-operacional', title: 'As Anti-Leis da Liderança Operacional', category: 'Gestão e liderança', summary: 'Uma análise de hábitos de liderança que comprometem a estabilidade das operações e do papel da disciplina na sua reconstrução.', links: [kindle('B0FRN8TWP7'), play('xMnOEQAAQBAJ')] },
+  { slug: 'anti-leis-da-lideranca-operacional', title: 'As Anti-Leis da Liderança Operacional', category: 'Gestão e liderança', summary: 'Uma análise de hábitos de liderança que comprometem a estabilidade das operações e do papel da disciplina na sua reconstrução.', links: [
+    ['Português · Eduzz', 'https://chk.eduzz.com/b4l4g2f7'],
+    ['Español · Eduzz', 'https://chk.eduzz.com/hdpkod45'],
+    ['English · Eduzz', 'https://chk.eduzz.com/wyfxw7rf'],
+    kindle('B0FRN8TWP7'),
+    play('xMnOEQAAQBAJ'),
+  ] },
   { slug: 'o-pai', title: 'O Pai: A Presença que Faz Falta', category: 'Família e sociedade', summary: 'Histórias e reflexões sobre paternidade, presença e a construção de vínculos entre pais e filhos.', links: [play('kpwQEgAgEBAJ')] },
   { slug: 'alem-do-tempo', title: 'Além do Tempo: A Nova Ciência da Longevidade', category: 'Ciência e saúde', summary: 'Uma introdução à ciência da longevidade, à diferença entre idade biológica e cronológica e ao que a pesquisa permite afirmar sobre envelhecimento.', links: [play('2fcOEgAAQBAJ')] },
   { slug: 'estrutura-da-maturidade-operacional', title: 'Estrutura da Maturidade Operacional', category: 'Gestão e liderança', summary: 'Disciplina operacional, estabilidade e produtividade sustentável no contexto dos terminais de contêineres.', links: [kindle('B0GTVPZN3N')] },
