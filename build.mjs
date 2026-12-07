@@ -63,6 +63,8 @@ const home = layout({
 await mkdir(out(''), { recursive: true });
 await cp(source('assets'), out('assets'), { recursive: true });
 await cp(source('googled3c2918dbeb5c0ed.html'), out('googled3c2918dbeb5c0ed.html'));
+await mkdir(out('para-autores/'), { recursive: true });
+await cp(source('servico-para-autores.html'), out('para-autores/index.html'));
 await writeFile(out('index.html'), home);
 await writeFile(out('.nojekyll'), '');
 for (const book of books) {
