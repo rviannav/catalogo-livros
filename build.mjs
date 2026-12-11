@@ -33,7 +33,7 @@ function layout({ title, description, path = '', prefix = '', image, data, body 
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal"><a href="${prefix}#catalogo">Catálogo</a></nav></div></header>
+  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal"><a href="${prefix}#catalogo">Catálogo</a><a href="${prefix}para-autores/">Serviços para Autores</a></nav></div></header>
   <main id="conteudo">${body}</main>
   <footer class="footer"><div class="wrap">Ricardo Vianna <span>·</span> Catálogo de livros</div></footer>
 </body>
@@ -82,5 +82,5 @@ for (const book of books) {
   await writeFile(out(`${path}index.html`), page);
 }
 await writeFile(out('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${absolute('sitemap.xml')}\n`);
-await writeFile(out('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...books.map(bookPath)].map((path) => `  <url><loc>${escape(absolute(path))}</loc></url>`).join('\n')}\n</urlset>\n`);
+await writeFile(out('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'para-autores/', ...books.map(bookPath)].map((path) => `  <url><loc>${escape(absolute(path))}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`${books.length} livros gerados em ${fileURLToPath(out(''))}`);
