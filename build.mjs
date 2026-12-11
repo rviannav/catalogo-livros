@@ -33,7 +33,7 @@ function layout({ title, description, path = '', prefix = '', image, data, body 
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal"><a href="${prefix}#catalogo">Catálogo</a></nav></div></header>
+  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal" style="display:flex;flex-wrap:wrap;column-gap:1rem;justify-content:flex-end"><a href="${prefix}#catalogo">Catálogo</a><a href="${prefix}para-autores/">Serviços para autores</a></nav></div></header>
   <main id="conteudo">${body}</main>
   <footer class="footer"><div class="wrap">Ricardo Vianna <span>·</span> Catálogo de livros</div></footer>
 </body>
@@ -55,7 +55,7 @@ const home = layout({
   title: 'Catálogo de livros · Ricardo Vianna',
   description: 'Explore o catálogo de Ricardo Vianna, conheça as obras e encontre as edições em lojas de livros digitais.',
   data: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Catálogo de livros de Ricardo Vianna', url: absolute(), mainEntity: { '@type': 'ItemList', itemListElement: books.map((book, n) => ({ '@type': 'ListItem', position: n + 1, url: absolute(bookPath(book)), name: book.title })) } },
-  body: `<section class="hero"><div class="wrap hero-grid"><div class="intro"><p class="label">Ricardo Vianna</p><h1>Catálogo<br>de livros</h1><p>Obras sobre inteligência artificial, liderança, família e história. Explore as fichas e encontre a edição que você quer ler.</p><a class="button" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a></div><figure class="feature"><a href="${bookPath(highlighted)}">${cover(highlighted, '', true)}</a><figcaption><a href="${bookPath(highlighted)}">${escape(highlighted.title)} <span aria-hidden="true">↗</span></a></figcaption></figure></div></section>
+  body: `<section class="hero"><div class="wrap hero-grid"><div class="intro"><p class="label">Ricardo Vianna</p><h1>Catálogo<br>de livros</h1><p>Obras sobre inteligência artificial, liderança, família e história. Explore as fichas e encontre a edição que você quer ler.</p><a class="button" href="#catalogo">Explorar catálogo <span aria-hidden="true">↓</span></a> <a class="button" href="para-autores/">Serviços para autores <span aria-hidden="true">↗</span></a></div><figure class="feature"><a href="${bookPath(highlighted)}">${cover(highlighted, '', true)}</a><figcaption><a href="${bookPath(highlighted)}">${escape(highlighted.title)} <span aria-hidden="true">↗</span></a></figcaption></figure></div></section>
   <section class="wrap catalog" id="catalogo"><div class="section-heading"><h2>Explore os livros</h2></div><div class="tools" hidden><label>Buscar no catálogo<input type="search" id="busca" placeholder="Título, autor ou tema"></label><label>Tema<select id="tema"><option value="">Todos os temas</option>${categories.map((category) => `<option>${escape(category)}</option>`).join('')}</select></label></div><p id="resultado" role="status"></p><ul class="books" id="livros">${list}</ul></section>
   <script src="assets/search.js" defer></script>`,
 });
@@ -64,7 +64,10 @@ await mkdir(out(''), { recursive: true });
 await cp(source('assets'), out('assets'), { recursive: true });
 await cp(source('googled3c2918dbeb5c0ed.html'), out('googled3c2918dbeb5c0ed.html'));
 await mkdir(out('para-autores/'), { recursive: true });
-await cp(source('servico-para-autores.html'), out('para-autores/index.html'));
+const authorPage = await readFile(source('servico-para-autores.html'), 'utf8');
+if (!/^<!doctype html>/i.test(authorPage.trimStart())) throw new Error('A página de autores precisa ser HTML válido, sem blocos de código Markdown.');
+await writeFile(out('para-autores/index.html'), authorPage.replaceAll('https://rviannav.github.io/catalogo-livros/', absolute()));
+await writeFile(out('servico-para-autores.html'), `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serviços para autores</title><link rel="canonical" href="${escape(absolute('para-autores/'))}"><meta http-equiv="refresh" content="0;url=para-autores/"></head><body><p><a href="para-autores/">Acessar serviços para autores</a></p></body></html>`);
 await writeFile(out('index.html'), home);
 await writeFile(out('.nojekyll'), '');
 for (const book of books) {
@@ -82,5 +85,5 @@ for (const book of books) {
   await writeFile(out(`${path}index.html`), page);
 }
 await writeFile(out('robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${absolute('sitemap.xml')}\n`);
-await writeFile(out('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', ...books.map(bookPath)].map((path) => `  <url><loc>${escape(absolute(path))}</loc></url>`).join('\n')}\n</urlset>\n`);
+await writeFile(out('sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'para-autores/', ...books.map(bookPath)].map((path) => `  <url><loc>${escape(absolute(path))}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`${books.length} livros gerados em ${fileURLToPath(out(''))}`);
