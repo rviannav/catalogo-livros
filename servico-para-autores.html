@@ -74,7 +74,8 @@
         <p>Fale com Karla pelo WhatsApp para pedir um orçamento. Você também pode preencher os campos abaixo para preparar os detalhes do seu livro.</p>
         <p><a class="button" href="https://wa.me/5585991390474?text=Ol%C3%A1%2C%20Karla!%20Gostaria%20de%20um%20or%C3%A7amento%20para%20meu%20ebook.">Falar com Karla no WhatsApp</a></p>
         <p class="small">Atendimento com Karla · (85) 99139-0474</p>
-        <form id="brief">
+        <noscript><p class="small">Para preencher o formulário, ative o JavaScript no navegador ou use o botão de WhatsApp acima.</p></noscript>
+        <form id="brief" hidden>
           <label for="name">Seu nome</label><input id="name" name="name" required maxlength="160" autocomplete="name">
           <label for="book">Título do ebook</label><input id="book" name="book" required maxlength="240">
           <label for="format">Formato disponível</label><input id="format" name="format" required maxlength="100" placeholder="PDF, EPUB ou ambos">
@@ -106,6 +107,7 @@
       message.setSelectionRange(0, message.value.length);
       status.textContent = 'Texto selecionado. Use a opção Copiar do seu aparelho e envie para Karla.';
     });
+    form.hidden = false;
   </script>
 </body>
 </html>
