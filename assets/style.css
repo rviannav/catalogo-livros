@@ -24,6 +24,7 @@ p { margin: 0; }
 .top-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.4rem; }
 .brand { display: flex; align-items: center; gap: .75rem; font: 1.25rem Georgia, serif; text-decoration: none; }
 .mark { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--hero); color: var(--gold); border-radius: 50%; font: .72rem system-ui, sans-serif; }
+.top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1rem; }
 .top nav a { padding-block: .65rem; font-size: .9rem; }
 .hero { background: var(--hero); color: #fff8e8; }
 .hero-grid { display: grid; align-items: center; gap: 2.5rem; padding-block: clamp(2.75rem, 8vw, 6rem); }
