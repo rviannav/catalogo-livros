@@ -14,15 +14,27 @@ const bookPath = (book) => `livros/${book.slug}/`;
 const coverPath = (book) => `assets/capas/${book.slug}.jpg`;
 const schema = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
-function layout({ title, description, path = '', prefix = '', image, data, body }) {
+const ui = {
+  'pt-BR': { langName: 'Português', skip: 'Pular para o conteúdo', main: 'Principal', catalog: 'Catálogo', authors: 'Serviços para autores', footer: 'Catálogo de livros', cover: 'Capa de', back: 'Voltar ao catálogo', about: 'Sobre o livro', buy: 'Onde comprar', related: 'Leia também', editions: 'Outras edições', unchecked: 'O link de compra desta edição está em verificação.' },
+  es: { langName: 'Español', skip: 'Saltar al contenido', main: 'Principal', catalog: 'Catálogo', authors: 'Servicios para autores', footer: 'Catálogo de libros', cover: 'Portada de', back: 'Volver al catálogo', about: 'Sobre el libro', buy: 'Dónde comprar', related: 'También te puede interesar', editions: 'Otras ediciones', unchecked: 'El enlace de compra de esta edición está pendiente de verificación.' },
+  en: { langName: 'English', skip: 'Skip to content', main: 'Main', catalog: 'Catalog', authors: 'Author services', footer: 'Book catalog', cover: 'Cover of', back: 'Back to the catalog', about: 'About the book', buy: 'Where to buy', related: 'Related reading', editions: 'Other editions', unchecked: 'The purchase link for this edition is pending verification.' },
+};
+const languageOf = (book) => book.lang || 'pt-BR';
+const translationsOf = (book) => book.translationGroup ? books.filter((other) => other.translationGroup === book.translationGroup) : [];
+
+function layout({ title, description, path = '', prefix = '', image, data, body, lang = 'pt-BR', alternates = [] }) {
+  const words = ui[lang];
+  const defaultEdition = alternates.find((item) => languageOf(item) === 'pt-BR');
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="${escape(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)}</title>
   <meta name="description" content="${escape(description)}">
   <link rel="canonical" href="${escape(absolute(path))}">
+  ${alternates.map((item) => `<link rel="alternate" hreflang="${escape(languageOf(item))}" href="${escape(absolute(bookPath(item)))}">`).join('\n  ')}
+  ${defaultEdition ? `<link rel="alternate" hreflang="x-default" href="${escape(absolute(bookPath(defaultEdition)))}">` : ''}
   <meta property="og:type" content="website">
   <meta property="og:title" content="${escape(title)}">
   <meta property="og:description" content="${escape(description)}">
@@ -32,16 +44,16 @@ function layout({ title, description, path = '', prefix = '', image, data, body 
   <script type="application/ld+json">${schema(data)}</script>
 </head>
 <body>
-  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="Principal" style="display:flex;flex-wrap:wrap;column-gap:1rem;justify-content:flex-end"><a href="${prefix}#catalogo">Catálogo</a><a href="${prefix}para-autores/">Serviços para autores</a></nav></div></header>
+  <a class="skip" href="#conteudo">${words.skip}</a>
+  <header class="top"><div class="wrap top-row"><a class="brand" href="${prefix || './'}"><span class="mark" aria-hidden="true">RV</span> Ricardo Vianna</a><nav aria-label="${words.main}" style="display:flex;flex-wrap:wrap;column-gap:1rem;justify-content:flex-end"><a href="${prefix}#catalogo">${words.catalog}</a><a href="${prefix}para-autores/">${words.authors}</a></nav></div></header>
   <main id="conteudo">${body}</main>
-  <footer class="footer"><div class="wrap">Ricardo Vianna <span>·</span> Catálogo de livros</div></footer>
+  <footer class="footer"><div class="wrap">Ricardo Vianna <span>·</span> ${words.footer}</div></footer>
 </body>
 </html>`;
 }
 
 function cover(book, prefix = '', eager = false) {
-  return `<img src="${prefix}${coverPath(book)}" alt="${escape(`Capa de ${book.title}`)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  return `<img src="${prefix}${coverPath(book)}" alt="${escape(`${ui[languageOf(book)].cover} ${book.title}`)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
 
 const categories = [...new Set(books.map((book) => book.category))];
@@ -74,11 +86,15 @@ for (const book of books) {
   const path = bookPath(book);
   const prefix = '../../';
   const title = escape(book.title);
-  const links = book.links.length ? `<ul class="buy-links">${book.links.map(([label, url]) => `<li><a class="button" href="${escape(url)}">${escape(label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>` : '<p>O link de compra desta edição está em verificação.</p>';
-  const related = books.filter((other) => other.slug !== book.slug && other.category === book.category).slice(0, 3);
-  const page = layout({ title: `${book.title} · ${authorOf(book)}`, description: book.summary, path, prefix, image: coverPath(book),
-    data: { '@context': 'https://schema.org', '@type': 'Book', name: book.title, author: { '@type': 'Person', name: authorOf(book) }, description: book.summary, inLanguage: 'pt-BR', image: absolute(coverPath(book)), url: absolute(path) },
-    body: `<div class="wrap detail"><a class="back" href="../../#catalogo">← Voltar ao catálogo</a><div class="detail-grid"><div class="detail-cover">${cover(book, prefix, true)}</div><article><p class="label">${escape(book.category)}</p><h1>${title}</h1><p class="byline">${escape(authorOf(book))} <span>·</span> Português</p><h2>Sobre o livro</h2><p class="summary">${escape(book.summary)}</p><section><h2>Onde comprar</h2>${links}</section></article></div>${related.length ? `<aside class="related"><h2>Leia também</h2><ul>${related.map((other) => `<li><a href="${prefix}${bookPath(other)}">${escape(other.title)}</a></li>`).join('')}</ul></aside>` : ''}</div>`,
+  const lang = languageOf(book);
+  const words = ui[lang];
+  const alternates = translationsOf(book);
+  const editions = alternates.filter((other) => other.slug !== book.slug);
+  const links = book.links.length ? `<ul class="buy-links">${book.links.map(([label, url]) => `<li><a class="button" href="${escape(url)}">${escape(label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>` : `<p>${words.unchecked}</p>`;
+  const related = books.filter((other) => other.slug !== book.slug && other.category === book.category && languageOf(other) === lang && !editions.includes(other)).slice(0, 3);
+  const page = layout({ title: `${book.title} · ${authorOf(book)}`, description: book.summary, path, prefix, lang, alternates, image: coverPath(book),
+    data: { '@context': 'https://schema.org', '@type': 'Book', name: book.title, author: { '@type': 'Person', name: authorOf(book) }, description: book.summary, inLanguage: lang, image: absolute(coverPath(book)), url: absolute(path) },
+    body: `<div class="wrap detail"><a class="back" href="../../#catalogo">← ${words.back}</a><div class="detail-grid"><div class="detail-cover">${cover(book, prefix, true)}</div><article><p class="label">${escape(book.category)}</p><h1>${title}</h1><p class="byline">${escape(authorOf(book))} <span>·</span> ${words.langName}</p><h2>${words.about}</h2><p class="summary">${escape(book.summary)}</p><section><h2>${words.buy}</h2>${links}</section>${editions.length ? `<nav aria-label="${words.editions}"><h2>${words.editions}</h2><ul>${editions.map((other) => `<li><a hreflang="${escape(languageOf(other))}" lang="${escape(languageOf(other))}" href="${prefix}${bookPath(other)}">${escape(ui[languageOf(other)].langName)} · ${escape(other.title)}</a></li>`).join('')}</ul></nav>` : ''}</article></div>${related.length ? `<aside class="related"><h2>${words.related}</h2><ul>${related.map((other) => `<li><a href="${prefix}${bookPath(other)}">${escape(other.title)}</a></li>`).join('')}</ul></aside>` : ''}</div>`,
   });
   await readFile(source(coverPath(book)));
   await mkdir(out(path), { recursive: true });
