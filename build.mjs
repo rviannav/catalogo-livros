@@ -11,13 +11,15 @@ const absolute = (path = '') => new URL(path, site).href;
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const authorOf = (book) => book.author || 'Ricardo Vianna';
 const bookPath = (book) => `livros/${book.slug}/`;
-const coverPath = (book) => `assets/capas/${book.slug}.jpg`;
+const coverPath = (book) => book.coverUrl || `assets/capas/${book.slug}.jpg`;
 const schema = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 const ui = {
   'pt-BR': { langName: 'Português', skip: 'Pular para o conteúdo', main: 'Principal', catalog: 'Catálogo', authors: 'Serviços para autores', footer: 'Catálogo de livros', cover: 'Capa de', back: 'Voltar ao catálogo', about: 'Sobre o livro', buy: 'Onde comprar', related: 'Leia também', editions: 'Outras edições', unchecked: 'O link de compra desta edição está em verificação.' },
   es: { langName: 'Español', skip: 'Saltar al contenido', main: 'Principal', catalog: 'Catálogo', authors: 'Servicios para autores', footer: 'Catálogo de libros', cover: 'Portada de', back: 'Volver al catálogo', about: 'Sobre el libro', buy: 'Dónde comprar', related: 'También te puede interesar', editions: 'Otras ediciones', unchecked: 'El enlace de compra de esta edición está pendiente de verificación.' },
   en: { langName: 'English', skip: 'Skip to content', main: 'Main', catalog: 'Catalog', authors: 'Author services', footer: 'Book catalog', cover: 'Cover of', back: 'Back to the catalog', about: 'About the book', buy: 'Where to buy', related: 'Related reading', editions: 'Other editions', unchecked: 'The purchase link for this edition is pending verification.' },
+  "zh-Hans": {"langName": "简体中文", "skip": "跳至内容", "main": "主导航", "catalog": "目录", "authors": "作者服务", "footer": "图书目录", "cover": "封面：", "back": "返回目录", "about": "关于本书", "buy": "购买渠道", "related": "相关阅读", "editions": "其他版本", "unchecked": "购买链接尚未核实。"},
+  "zh-Hant": {"langName": "繁體中文", "skip": "跳至內容", "main": "主導覽", "catalog": "目錄", "authors": "作者服務", "footer": "圖書目錄", "cover": "封面：", "back": "返回目錄", "about": "關於本書", "buy": "購買管道", "related": "延伸閱讀", "editions": "其他版本", "unchecked": "購買連結尚未核實。"},
 };
 const languageOf = (book) => book.lang || 'pt-BR';
 const translationsOf = (book) => book.translationGroup ? books.filter((other) => other.translationGroup === book.translationGroup) : [];
@@ -53,8 +55,10 @@ function layout({ title, description, path = '', prefix = '', image, data, body,
 }
 
 function cover(book, prefix = '', eager = false) {
-  return `<img src="${prefix}${coverPath(book)}" alt="${escape(`${ui[languageOf(book)].cover} ${book.title}`)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+  return `<img src="${escape(book.coverUrl || prefix + coverPath(book))}" alt="${escape(`${ui[languageOf(book)].cover} ${book.title}`)}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
 }
+
+if (new Set(books.map((book) => book.slug)).size !== books.length) throw new Error('O catálogo contém slugs duplicados.');
 
 const categories = [...new Set(books.map((book) => book.category))];
 const highlighted = books[0];
@@ -93,10 +97,10 @@ for (const book of books) {
   const links = book.links.length ? `<ul class="buy-links">${book.links.map(([label, url]) => `<li><a class="button" href="${escape(url)}">${escape(label)} <span aria-hidden="true">↗</span></a></li>`).join('')}</ul>` : `<p>${words.unchecked}</p>`;
   const related = books.filter((other) => other.slug !== book.slug && other.category === book.category && languageOf(other) === lang && !editions.includes(other)).slice(0, 3);
   const page = layout({ title: `${book.title} · ${authorOf(book)}`, description: book.summary, path, prefix, lang, alternates, image: coverPath(book),
-    data: { '@context': 'https://schema.org', '@type': 'Book', name: book.title, author: { '@type': 'Person', name: authorOf(book) }, description: book.summary, inLanguage: lang, image: absolute(coverPath(book)), url: absolute(path) },
-    body: `<div class="wrap detail"><a class="back" href="../../#catalogo">← ${words.back}</a><div class="detail-grid"><div class="detail-cover">${cover(book, prefix, true)}</div><article><p class="label">${escape(book.category)}</p><h1>${title}</h1><p class="byline">${escape(authorOf(book))} <span>·</span> ${words.langName}</p><h2>${words.about}</h2><p class="summary">${escape(book.summary)}</p><section><h2>${words.buy}</h2>${links}</section>${editions.length ? `<nav aria-label="${words.editions}"><h2>${words.editions}</h2><ul>${editions.map((other) => `<li><a hreflang="${escape(languageOf(other))}" lang="${escape(languageOf(other))}" href="${prefix}${bookPath(other)}">${escape(ui[languageOf(other)].langName)} · ${escape(other.title)}</a></li>`).join('')}</ul></nav>` : ''}</article></div>${related.length ? `<aside class="related"><h2>${words.related}</h2><ul>${related.map((other) => `<li><a href="${prefix}${bookPath(other)}">${escape(other.title)}</a></li>`).join('')}</ul></aside>` : ''}</div>`,
+    data: { '@context': 'https://schema.org', '@type': 'Book', name: book.title, ...(book.editionCredit ? { contributor: { '@type': 'Person', name: book.editionCredit } } : {}), ...(book.audioOnly ? { bookFormat: 'https://schema.org/AudiobookFormat' } : {}), author: { '@type': 'Person', name: authorOf(book) }, description: book.summary, ...(book.audioLanguageUnconfirmed ? {} : { inLanguage: lang }), image: absolute(coverPath(book)), url: absolute(path) },
+    body: `<div class="wrap detail"><a class="back" href="../../#catalogo">← ${words.back}</a><div class="detail-grid"><div class="detail-cover">${cover(book, prefix, true)}</div><article><p class="label">${escape(book.category)}</p><h1>${title}</h1><p class="byline">${escape(authorOf(book))}${book.editionCredit ? ` <span>·</span> ${escape(book.editionCredit)}` : ""} <span>·</span> ${book.audioLanguageUnconfirmed ? 'Audio language not verified' : words.langName}</p><h2>${words.about}</h2><p class="summary">${escape(book.summary)}</p><section><h2>${words.buy}</h2>${links}</section>${editions.length ? `<nav aria-label="${words.editions}"><h2>${words.editions}</h2><ul>${editions.map((other) => `<li><a hreflang="${escape(languageOf(other))}" lang="${escape(languageOf(other))}" href="${prefix}${bookPath(other)}">${escape(ui[languageOf(other)].langName)} · ${escape(other.title)}</a></li>`).join('')}</ul></nav>` : ''}</article></div>${related.length ? `<aside class="related"><h2>${words.related}</h2><ul>${related.map((other) => `<li><a href="${prefix}${bookPath(other)}">${escape(other.title)}</a></li>`).join('')}</ul></aside>` : ''}</div>`,
   });
-  await readFile(source(coverPath(book)));
+  if (!book.coverUrl) await readFile(source(coverPath(book)));
   await mkdir(out(path), { recursive: true });
   await writeFile(out(`${path}index.html`), page);
 }
